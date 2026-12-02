@@ -39,8 +39,8 @@ public class AlmacenamientoServiceImpl implements AlmacenamientoService {
         try {
             if (rutaArchivo == null || rutaArchivo.isBlank()) return null;
             Path base = Paths.get(directorioBase).toAbsolutePath().normalize();
-            Path archivo = Paths.get(rutaArchivo).toAbsolutePath().normalize();
-            if (!archivo.startsWith(base) || !Files.exists(archivo) || !Files.isRegularFile(archivo)) {
+            Path archivo = resolverRuta(base, rutaArchivo);
+            if (archivo == null || !archivo.startsWith(base) || !Files.exists(archivo) || !Files.isRegularFile(archivo)) {
                 return null;
             }
             Resource recurso = new UrlResource(archivo.toUri());
@@ -48,5 +48,21 @@ public class AlmacenamientoServiceImpl implements AlmacenamientoService {
         } catch (MalformedURLException e) {
             return null;
         }
+    }
+
+    private Path resolverRuta(Path base, String rutaArchivo) {
+        String normalizada = rutaArchivo.trim().replace('\\', '/');
+        String prefijoWeb = "/uploads/raee-smart/";
+        if (normalizada.startsWith(prefijoWeb)) {
+            return base.resolve(normalizada.substring(prefijoWeb.length())).normalize();
+        }
+        if (normalizada.startsWith("uploads/raee-smart/")) {
+            return base.resolve(normalizada.substring("uploads/raee-smart/".length())).normalize();
+        }
+        Path directa = Paths.get(rutaArchivo).toAbsolutePath().normalize();
+        if (directa.startsWith(base)) return directa;
+        String relativa = normalizada.startsWith("/") ? normalizada.substring(1) : normalizada;
+        Path candidata = base.resolve(relativa).normalize();
+        return candidata.startsWith(base) ? candidata : null;
     }
 }
