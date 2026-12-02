@@ -219,92 +219,27 @@ WHERE notificar_push IS NULL
    OR notificar_entregas IS NULL;
 
 -- ---------------------------------------------------------------------
--- 6) entregas (24 registros distribuidos en las 12 municipalidades)
---    foto_url funciona como clave idempotente del seed.
 -- ---------------------------------------------------------------------
-INSERT INTO entregas (
-  usuario_id, tipo_raee, tipo_corregido, punto_recoleccion_id, foto_url,
-  confianza_ia, clasificacion_corregida, latitud_usuario, longitud_usuario,
-  estado, fecha_registro, fecha_confirmacion
-)
-SELECT u.id,
-       v.tipo_raee,
-       CASE WHEN v.corregida THEN v.tipo_corregido ELSE NULL END,
-       p.id,
-       v.foto_url,
-       v.confianza,
-       v.corregida,
-       p.latitud,
-       p.longitud,
-       v.estado,
-       NOW() - make_interval(days => v.dias_atras),
-       CASE WHEN v.estado = 'CONFIRMADA'
-            THEN NOW() - make_interval(days => v.dias_atras) + interval '3 hours'
-            ELSE NULL END
-FROM (VALUES
-  ('/uploads/raee-smart/seed/entrega-01.jpg', 'vecino@raee.com',        'Municipalidad de Chiclayo',              'TELEVISOR',                NULL,      0.94, 'CONFIRMADA', 12, FALSE),
-  ('/uploads/raee-smart/seed/entrega-02.jpg', 'maria.torres@raee.com',  'Municipalidad de Chiclayo',              'CELULAR',                  NULL,      0.89, 'CONFIRMADA',  9, FALSE),
-  ('/uploads/raee-smart/seed/entrega-03.jpg', 'luis.sanchez@raee.com',  'Municipalidad de Chiclayo',              'LAPTOP',                   NULL,      0.91, 'EN_PROCESO',  2, FALSE),
-  ('/uploads/raee-smart/seed/entrega-04.jpg', 'ana.delgado@raee.com',   'Municipalidad de Chiclayo',              'IMPRESORA',                NULL,      0.78, 'REGISTRADA',  1, FALSE),
-  ('/uploads/raee-smart/seed/entrega-05.jpg', 'jorge.custodio@raee.com','Municipalidad de José Leonardo Ortiz',   'REFRIGERADORA',            NULL,      0.96, 'CONFIRMADA', 15, FALSE),
-  ('/uploads/raee-smart/seed/entrega-06.jpg', 'rosa.vasquez@raee.com',  'Municipalidad de José Leonardo Ortiz',   'EQUIPO_DE_SONIDO',         NULL,      0.72, 'RECHAZADA',   6, FALSE),
-  ('/uploads/raee-smart/seed/entrega-07.jpg', 'vecino@raee.com',        'Municipalidad de José Leonardo Ortiz',   'PEQUENO_ELECTRODOMESTICO', NULL,      0.83, 'CONFIRMADA', 20, FALSE),
-  ('/uploads/raee-smart/seed/entrega-08.jpg', 'maria.torres@raee.com',  'Municipalidad de La Victoria',           'TABLET',                   NULL,      0.88, 'CONFIRMADA', 11, FALSE),
-  ('/uploads/raee-smart/seed/entrega-09.jpg', 'luis.sanchez@raee.com',  'Municipalidad de La Victoria',           'TELEVISOR',                'LAPTOP',  0.61, 'CONFIRMADA',  8, TRUE),
-  ('/uploads/raee-smart/seed/entrega-10.jpg', 'ana.delgado@raee.com',   'Municipalidad de La Victoria',           'CELULAR',                  NULL,      0.93, 'REGISTRADA',  0, FALSE),
-  ('/uploads/raee-smart/seed/entrega-11.jpg', 'jorge.custodio@raee.com','Municipalidad de Pimentel',              'LAPTOP',                   NULL,      0.86, 'CONFIRMADA', 18, FALSE),
-  ('/uploads/raee-smart/seed/entrega-12.jpg', 'rosa.vasquez@raee.com',  'Municipalidad de Pimentel',              'CELULAR',                  NULL,      0.81, 'EN_PROCESO',  3, FALSE),
-  ('/uploads/raee-smart/seed/entrega-13.jpg', 'vecino@raee.com',        'Municipalidad de Santa Rosa',            'REFRIGERADORA',            NULL,      0.97, 'CONFIRMADA', 25, FALSE),
-  ('/uploads/raee-smart/seed/entrega-14.jpg', 'maria.torres@raee.com',  'Municipalidad de Monsefú',               'IMPRESORA',                NULL,      0.69, 'RECHAZADA',  10, FALSE),
-  ('/uploads/raee-smart/seed/entrega-15.jpg', 'luis.sanchez@raee.com',  'Municipalidad de Reque',                 'TELEVISOR',                NULL,      0.90, 'CONFIRMADA', 14, FALSE),
-  ('/uploads/raee-smart/seed/entrega-16.jpg', 'ana.delgado@raee.com',   'Municipalidad de Eten',                  'TABLET',                   NULL,      0.84, 'CONFIRMADA', 22, FALSE),
-  ('/uploads/raee-smart/seed/entrega-17.jpg', 'jorge.custodio@raee.com','Municipalidad de Puerto Eten',           'PEQUENO_ELECTRODOMESTICO', NULL,      0.79, 'EN_PROCESO',  4, FALSE),
-  ('/uploads/raee-smart/seed/entrega-18.jpg', 'rosa.vasquez@raee.com',  'Municipalidad de Pomalca',               'EQUIPO_DE_SONIDO',         NULL,      0.92, 'CONFIRMADA', 16, FALSE),
-  ('/uploads/raee-smart/seed/entrega-19.jpg', 'vecino@raee.com',        'Municipalidad de Tumán',                 'CELULAR',                  NULL,      0.87, 'CONFIRMADA',  7, FALSE),
-  ('/uploads/raee-smart/seed/entrega-20.jpg', 'maria.torres@raee.com',  'Universidad Nacional Pedro Ruiz Gallo',  'LAPTOP',                   NULL,      0.95, 'CONFIRMADA', 13, FALSE),
-  ('/uploads/raee-smart/seed/entrega-21.jpg', 'luis.sanchez@raee.com',  'Museo Tumbas Reales de Sipán',           'TELEVISOR',                NULL,      0.88, 'REGISTRADA',  1, FALSE),
-  ('/uploads/raee-smart/seed/entrega-22.jpg', 'ana.delgado@raee.com',   'Municipalidad Provincial de Lambayeque', 'IMPRESORA',                NULL,      0.74, 'CONFIRMADA', 19, FALSE),
-  ('/uploads/raee-smart/seed/entrega-23.jpg', 'jorge.custodio@raee.com','Municipalidad de Chiclayo',              'REFRIGERADORA',            NULL,      0.66, 'RECHAZADA',   5, FALSE),
-  ('/uploads/raee-smart/seed/entrega-24.jpg', 'rosa.vasquez@raee.com',  'Municipalidad de Chiclayo',              'EQUIPO_DE_SONIDO',         'CELULAR', 0.58, 'CONFIRMADA',  4, TRUE)
-) AS v(foto_url, email, punto, tipo_raee, tipo_corregido, confianza, estado, dias_atras, corregida)
-JOIN usuario u ON u.email = v.email
-JOIN puntos_recoleccion p ON p.nombre = v.punto
-WHERE NOT EXISTS (
-  SELECT 1 FROM entregas e WHERE e.foto_url = v.foto_url
-);
+-- 6) entregas
+-- ---------------------------------------------------------------------
+-- Se omiten entregas seed: las im�genes referenciadas no existen en backend/uploads.
 
 -- ---------------------------------------------------------------------
--- 7) reportes_ia (una inferencia por cada entrega del seed)
+-- 7) reportes_ia
 -- ---------------------------------------------------------------------
-INSERT INTO reportes_ia (entrega_id, version_modelo, prediccion_top1, confianza, tiempo_inferencia_ms)
-SELECT e.id,
-       'raee-classifier-v1.4',
-       e.tipo_raee,
-       e.confianza_ia,
-       (120 + (e.id % 280))::integer
-FROM entregas e
-WHERE e.foto_url LIKE '/uploads/raee-smart/seed/entrega-%'
-  AND NOT EXISTS (
-    SELECT 1 FROM reportes_ia r WHERE r.entrega_id = e.id
-  );
+-- Se omiten: dependen de entregas seed sin imagen local.
 
 -- ---------------------------------------------------------------------
--- 8) certificados (solo para entregas confirmadas del seed)
+-- 8) certificados
 -- ---------------------------------------------------------------------
-INSERT INTO certificados (entrega_id, codigo_qr, codigo_hash, fecha_emision)
-SELECT e.id,
-       'http://localhost:8080/api/certificados/verificar/SEED-CERT-' || LPAD(e.id::text, 6, '0'),
-       'SEED-CERT-' || LPAD(e.id::text, 6, '0'),
-       COALESCE(e.fecha_confirmacion, e.fecha_registro) + interval '5 minutes'
-FROM entregas e
-WHERE e.foto_url LIKE '/uploads/raee-smart/seed/entrega-%'
-  AND e.estado = 'CONFIRMADA'
-  AND NOT EXISTS (
-    SELECT 1 FROM certificados c WHERE c.entrega_id = e.id
-  );
+-- Se omiten: dependen de entregas seed sin imagen local.
 
 -- ---------------------------------------------------------------------
--- 9) notificaciones (bienvenida, campañas, entregas y horarios)
+-- 9) notificaciones de entrega (seed)
+-- ---------------------------------------------------------------------
+-- Se omiten: dependen de entregas seed sin imagen local.
+
+-- 9) notificaciones (bienvenida, campa�as y horarios)
 -- ---------------------------------------------------------------------
 INSERT INTO notificaciones (usuario_id, titulo, detalle, tipo, leida, fecha_creacion)
 SELECT u.id,
@@ -336,52 +271,6 @@ WHERE u.rol_usuario = 'CIUDADANO'
     WHERE n.usuario_id = u.id AND n.titulo = c.titulo
   );
 
-INSERT INTO notificaciones (usuario_id, titulo, detalle, tipo, leida, fecha_creacion)
-SELECT e.usuario_id,
-       'Entrega #' || LPAD(e.id::text, 4, '0') || ' ' ||
-       CASE e.estado
-         WHEN 'CONFIRMADA' THEN 'confirmada'
-         WHEN 'RECHAZADA' THEN 'rechazada'
-         WHEN 'EN_PROCESO' THEN 'en revisión'
-         ELSE 'registrada'
-       END,
-       CASE e.estado
-         WHEN 'CONFIRMADA' THEN 'La recepción en ' || p.nombre || ' fue confirmada. Tu certificado digital ya está disponible.'
-         WHEN 'RECHAZADA' THEN 'La recepción en ' || p.nombre || ' fue rechazada. Acércate al punto para más información.'
-         WHEN 'EN_PROCESO' THEN 'Tu entrega en ' || p.nombre || ' está siendo revisada por la municipalidad.'
-         ELSE 'Tu entrega en ' || p.nombre || ' fue registrada y está pendiente de revisión.'
-       END,
-       'ENTREGA',
-       e.fecha_registro < NOW() - interval '7 days',
-       e.fecha_registro + interval '5 minutes'
-FROM entregas e
-JOIN puntos_recoleccion p ON p.id = e.punto_recoleccion_id
-WHERE e.foto_url LIKE '/uploads/raee-smart/seed/entrega-%'
-  AND NOT EXISTS (
-    SELECT 1 FROM notificaciones n
-    WHERE n.usuario_id = e.usuario_id
-      AND n.titulo LIKE 'Entrega #' || LPAD(e.id::text, 4, '0') || '%'
-  );
-
-INSERT INTO notificaciones (usuario_id, titulo, detalle, tipo, leida, fecha_creacion)
-SELECT a.id,
-       'Entrega #' || LPAD(e.id::text, 4, '0') || ' en ' || p.nombre,
-       'Se registró una entrega de ' || c.nombre_visible || ' en ' || p.nombre ||
-       '. Estado actual: ' || e.estado || '.',
-       'ENTREGA',
-       e.fecha_registro < NOW() - interval '7 days',
-       e.fecha_registro + interval '2 minutes'
-FROM entregas e
-JOIN puntos_recoleccion p ON p.id = e.punto_recoleccion_id
-JOIN usuario a ON a.municipalidad_id = p.municipalidad_id
-               AND a.rol_usuario = 'MUNICIPALIDAD'
-JOIN categorias_raee c ON c.tipo = COALESCE(e.tipo_corregido, e.tipo_raee)
-WHERE e.foto_url LIKE '/uploads/raee-smart/seed/entrega-%'
-  AND NOT EXISTS (
-    SELECT 1 FROM notificaciones n
-    WHERE n.usuario_id = a.id
-      AND n.titulo = 'Entrega #' || LPAD(e.id::text, 4, '0') || ' en ' || p.nombre
-  );
 
 UPDATE usuario
 SET notificar_recordatorios = TRUE
@@ -402,20 +291,11 @@ WHERE u.email = 'vecino@raee.com'
     WHERE n.usuario_id = u.id AND n.titulo = 'Horario de atención actualizado'
   );
 
-UPDATE usuario u
-SET municipalidad_id = m.id
-FROM (VALUES
-  ('vecino@raee.com', 'Municipalidad Provincial de Chiclayo'),
-  ('maria.torres@raee.com', 'Municipalidad Provincial de Chiclayo'),
-  ('luis.sanchez@raee.com', 'Municipalidad Distrital de José Leonardo Ortiz'),
-  ('ana.delgado@raee.com', 'Municipalidad Distrital de La Victoria'),
-  ('jorge.custodio@raee.com', 'Municipalidad Distrital de Pimentel'),
-  ('rosa.vasquez@raee.com', 'Municipalidad Provincial de Lambayeque')
-) AS v(email, municipalidad)
-JOIN municipalidad m ON m.nombre = v.municipalidad
-WHERE u.email = v.email
-  AND u.rol_usuario = 'CIUDADANO'
-  AND u.municipalidad_id IS NULL;
+-- NOTA: los ciudadanos no deben quedar ligados a una municipalidad.
+-- La relaci�n usuario.municipalidad_id se usa para alcance operativo de roles MUNICIPALIDAD/ADMIN.
+-- Si una BD ya fue sembrada con versiones anteriores, corregir manualmente:
+-- UPDATE usuario SET municipalidad_id = NULL WHERE rol_usuario = 'CIUDADANO' AND municipalidad_id IS NOT NULL;
+
 
 INSERT INTO valoracion_app (usuario_id, calificacion, comentario, fecha_registro, fecha_actualizacion)
 SELECT u.id,

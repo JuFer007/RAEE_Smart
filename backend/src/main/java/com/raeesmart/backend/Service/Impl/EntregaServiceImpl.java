@@ -218,6 +218,17 @@ public class EntregaServiceImpl implements EntregaService {
     }
 
     @Override
+    public org.springframework.core.io.Resource obtenerFoto(Long id) {
+        Entrega entrega = entregaRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Entrega no encontrada"));
+        autorizacionService.validarAccesoEntrega(entrega);
+        org.springframework.core.io.Resource recurso = almacenamientoService.cargarComoRecurso(entrega.getFotoUrl());
+        if (recurso == null) {
+            throw new ResourceNotFoundException("Foto de entrega no encontrada");
+        }
+        return recurso;
+    }
+
+    @Override
     public List<EntregaResponseDTO> listarPorUsuario(Long usuarioId) {
         autorizacionService.validarAccesoUsuario(usuarioId);
         return entregaRepository.findByUsuarioIdOrderByFechaRegistroDesc(usuarioId).stream().map(this::mapearAResponse).collect(Collectors.toList());
@@ -273,7 +284,8 @@ public class EntregaServiceImpl implements EntregaService {
         if (punto.getMunicipalidad() == null || Boolean.FALSE.equals(punto.getMunicipalidad().getActivo())) {
             throw new IllegalArgumentException("El punto de recoleccion no esta disponible");
         }
-        if (usuario.getMunicipalidad() != null
+        if (usuario.getRolUsuario() == com.raeesmart.backend.Model.Enums.RolUsuario.MUNICIPALIDAD
+                && usuario.getMunicipalidad() != null
                 && !usuario.getMunicipalidad().getId().equals(punto.getMunicipalidad().getId())) {
             throw new IllegalArgumentException("El punto de recoleccion no pertenece a tu municipalidad");
         }

@@ -125,6 +125,73 @@ class EntregaServiceImplSecurityTest {
     }
 
     @Test
+    void registrarEntregaPermiteCiudadanoConMunicipalidadEnOtroPunto() {
+        Municipalidad municipalidadUsuario = Municipalidad.builder().id(1L).nombre("Muni A").activo(true).build();
+        Municipalidad municipalidadPunto = Municipalidad.builder().id(2L).nombre("Muni B").activo(true).build();
+        Usuario actor = Usuario.builder()
+                .id(7L)
+                .email("vecino@raee.com")
+                .rolUsuario(RolUsuario.CIUDADANO)
+                .municipalidad(municipalidadUsuario)
+                .build();
+        PuntoRecoleccion punto = PuntoRecoleccion.builder()
+                .id(4L)
+                .nombre("Punto")
+                .direccion("Direccion")
+                .municipalidad(municipalidadPunto)
+                .build();
+        MultipartFile foto = mock(MultipartFile.class);
+
+        when(autorizacionService.obtenerActor()).thenReturn(actor);
+        when(clasificacionIAService.clasificar(foto))
+                .thenReturn(ClasificacionResponseDTO.builder().tipoDetectado(TipoRAEE.CELULAR).confianza(0.95).build());
+        when(puntoRecoleccionRepository.findById(4L)).thenReturn(Optional.of(punto));
+        when(almacenamientoService.guardarFoto(foto)).thenReturn("foto.jpg");
+        when(entregaRepository.save(any(Entrega.class))).thenAnswer(invocation -> {
+            Entrega guardada = invocation.getArgument(0);
+            guardada.setId(51L);
+            return guardada;
+        });
+        when(categoriaRAEERepository.findByTipo(TipoRAEE.CELULAR)).thenReturn(Optional.empty());
+
+        EntregaResponseDTO response = entregaService.registrarEntrega(EntregaRequestDTO.builder()
+                .puntoRecoleccionId(4L).latitud(-6.7).longitud(-79.8).foto(foto).build());
+
+        assertEquals(51L, response.getId());
+    }
+
+    @Test
+    void registrarEntregaRechazaUsuarioMunicipalidadEnPuntoAjeno() {
+        Municipalidad municipalidadUsuario = Municipalidad.builder().id(1L).nombre("Muni A").activo(true).build();
+        Municipalidad municipalidadPunto = Municipalidad.builder().id(2L).nombre("Muni B").activo(true).build();
+        Usuario actor = Usuario.builder()
+                .id(8L)
+                .email("admin.muni@raee.com")
+                .rolUsuario(RolUsuario.MUNICIPALIDAD)
+                .municipalidad(municipalidadUsuario)
+                .build();
+        PuntoRecoleccion punto = PuntoRecoleccion.builder()
+                .id(4L)
+                .nombre("Punto")
+                .direccion("Direccion")
+                .municipalidad(municipalidadPunto)
+                .build();
+        MultipartFile foto = mock(MultipartFile.class);
+
+        when(autorizacionService.obtenerActor()).thenReturn(actor);
+        when(clasificacionIAService.clasificar(foto))
+                .thenReturn(ClasificacionResponseDTO.builder().tipoDetectado(TipoRAEE.CELULAR).confianza(0.95).build());
+        when(puntoRecoleccionRepository.findById(4L)).thenReturn(Optional.of(punto));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> entregaService.registrarEntrega(EntregaRequestDTO.builder()
+                        .puntoRecoleccionId(4L).latitud(-6.7).longitud(-79.8).foto(foto).build()));
+
+        assertEquals("El punto de recoleccion no pertenece a tu municipalidad", ex.getMessage());
+        verify(entregaRepository, never()).save(any(Entrega.class));
+    }
+
+    @Test
     void buscarPorIdAplicaValidacionDeAcceso() {
         Entrega entrega = crearEntrega();
         when(entregaRepository.findById(1L)).thenReturn(Optional.of(entrega));

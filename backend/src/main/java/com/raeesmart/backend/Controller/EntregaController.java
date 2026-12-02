@@ -5,7 +5,10 @@ import com.raeesmart.backend.Dto.Request.RechazoEntregaRequestDTO;
 import com.raeesmart.backend.Dto.Response.EntregaResponseDTO;
 import com.raeesmart.backend.Service.EntregaService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -61,5 +64,14 @@ public class EntregaController {
     @GetMapping("/{id}")
     public ResponseEntity<EntregaResponseDTO> obtenerPorId(@PathVariable Long id) {
         return ResponseEntity.ok(entregaService.buscarPorId(id));
+    }
+
+    @GetMapping("/{id}/foto")
+    public ResponseEntity<Resource> obtenerFoto(@PathVariable Long id) {
+        Resource foto = entregaService.obtenerFoto(id);
+        MediaType mediaType = MediaTypeFactory.getMediaType(foto).orElse(MediaType.APPLICATION_OCTET_STREAM);
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .body(foto);
     }
 }

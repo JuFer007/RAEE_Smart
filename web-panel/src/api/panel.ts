@@ -9,7 +9,7 @@ import type {
   RolUsuario,
   UsuarioAdmin,
 } from '../types';
-import { peticion } from './client';
+import { API_BASE_URL, ApiError, obtenerToken, peticion } from './client';
 
 export interface PuntoPayload {
   municipalidadId: number;
@@ -178,6 +178,19 @@ export function rechazarEntrega(id: number, motivo: string): Promise<Entrega> {
 
 export function obtenerCertificado(entregaId: number): Promise<Certificado> {
   return peticion<Certificado>(`/certificados/entrega/${entregaId}`);
+}
+
+export async function obtenerFotoEntrega(entregaId: number): Promise<string> {
+  const token = obtenerToken();
+  const respuesta = await fetch(`${API_BASE_URL}/entregas/${entregaId}/foto`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!respuesta.ok) {
+    const mensaje = respuesta.status === 404 ? 'Imagen no disponible' : `Error ${respuesta.status}`;
+    throw new ApiError(mensaje, respuesta.status);
+  }
+  const blob = await respuesta.blob();
+  return URL.createObjectURL(blob);
 }
 
 export function verificarCertificado(codigoHash: string): Promise<Certificado> {

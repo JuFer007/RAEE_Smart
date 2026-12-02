@@ -7,6 +7,7 @@ import {
   confirmarEntrega,
   listarEntregas,
   obtenerCertificado,
+  obtenerFotoEntrega,
   rechazarEntrega,
 } from '../../api/panel';
 import { useAuth } from '../../context/AuthContext';
@@ -60,6 +61,9 @@ export default function EntregasPage({ vistaRecepcion = false }: EntregasPagePro
   const [certificado, setCertificado] = useState<Certificado | null>(null);
   const [cargandoCertificado, setCargandoCertificado] = useState(false);
   const [errorCertificado, setErrorCertificado] = useState('');
+  const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+  const [cargandoFoto, setCargandoFoto] = useState(false);
+  const [errorFoto, setErrorFoto] = useState('');
 
   const [accion, setAccion] = useState<AccionEntrega | null>(null);
   const [motivoRechazo, setMotivoRechazo] = useState('');
@@ -126,6 +130,28 @@ export default function EntregasPage({ vistaRecepcion = false }: EntregasPagePro
     });
   }, [busqueda, entregas, filtro, vistaRecepcion]);
 
+  const limpiarFoto = useCallback(() => {
+    setFotoUrl((actual) => {
+      if (actual) URL.revokeObjectURL(actual);
+      return null;
+    });
+  }, []);
+
+  useEffect(() => () => { if (fotoUrl) URL.revokeObjectURL(fotoUrl); }, [fotoUrl]);
+
+  const cargarFoto = async (entregaId: number) => {
+    setCargandoFoto(true);
+    setErrorFoto('');
+    limpiarFoto();
+    try {
+      setFotoUrl(await obtenerFotoEntrega(entregaId));
+    } catch (err) {
+      setErrorFoto(obtenerMensajeError(err));
+    } finally {
+      setCargandoFoto(false);
+    }
+  };
+
   const cargarCertificado = async (entregaId: number) => {
     setCargandoCertificado(true);
     setErrorCertificado('');
@@ -143,9 +169,17 @@ export default function EntregasPage({ vistaRecepcion = false }: EntregasPagePro
     setDetalle(entrega);
     setCertificado(null);
     setErrorCertificado('');
+    setErrorFoto('');
+    void cargarFoto(entrega.id);
     if (entrega.estado === 'CONFIRMADA') {
       void cargarCertificado(entrega.id);
     }
+  };
+
+  const cerrarDetalle = () => {
+    setDetalle(null);
+    setErrorFoto('');
+    limpiarFoto();
   };
 
   const abrirAccion = (entrega: Entrega, tipo: AccionEntrega['tipo']) => {
@@ -316,6 +350,15 @@ export default function EntregasPage({ vistaRecepcion = false }: EntregasPagePro
                         >
                           <Icon name="list" size={15} />
                         </button>
+                        <button
+                          type="button"
+                          className="panel-mini-btn"
+                          onClick={() => abrirDetalle(entrega)}
+                          title="Ver foto"
+                          aria-label={`Ver foto de la entrega ${idEntrega(entrega.id)}`}
+                        >
+                          <Icon name="eye" size={15} />
+                        </button>
                         {esPendiente(entrega.estado) ? (
                           <>
                             <button
@@ -388,7 +431,7 @@ export default function EntregasPage({ vistaRecepcion = false }: EntregasPagePro
             : undefined
         }
         ancho={660}
-        onCerrar={() => setDetalle(null)}
+        onCerrar={cerrarDetalle}
       >
         {detalle ? (
           <div className="panel-detalle">
@@ -404,6 +447,23 @@ export default function EntregasPage({ vistaRecepcion = false }: EntregasPagePro
                 {ESTADOS[detalle.estado].etiqueta}
               </span>
             </div>
+
+            <section className="panel-certificado">
+              <header>
+                <span><Icon name="eye" size={18} /></span>
+                <div><h4>Foto de la entrega</h4><p>Imagen enviada desde la app móvil.</p></div>
+              </header>
+              {cargandoFoto ? (
+                <div className="panel-certificado__cargando"><span className="panel-spinner" /><span>Cargando foto...</span></div>
+              ) : errorFoto ? (
+                <PanelAlert>
+                  {errorFoto}{' '}
+                  <button type="button" className="panel-alert__link" onClick={() => void cargarFoto(detalle.id)}>Reintentar</button>
+                </PanelAlert>
+              ) : fotoUrl ? (
+                <img src={fotoUrl} alt={`Foto de entrega ${idEntrega(detalle.id)}`} style={{ width: '100%', maxHeight: 320, objectFit: 'contain', borderRadius: 12, background: '#f4f7f5' }} />
+              ) : null}
+            </section>
 
             <dl className="panel-datos panel-datos--detalle">
               <div>
